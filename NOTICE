@@ -1,0 +1,25 @@
+kin-graphics
+Copyright (C) 2026 KIN / RI Spike Records Abbaszadeh
+
+The original source code in this repository is licensed under the GNU Affero
+General Public License, version 3 (AGPL-3.0). See LICENSE for the full text.
+
+Third-party and separately licensed components keep their own terms; the AGPL-3.0
+grant above does not relicense them:
+
+* gyrfalcon/src/font_6x8.c — the 5x7 bitmap glyph table is an original work
+  dedicated to the public domain by its author (CC0-1.0 / Unlicense), as stated
+  in the file header.
+* kdp/ops/generated/ops_abi.h and gyrfalcon/ops/generated/ops_abi.h — generated
+  headers carrying "SPDX-License-Identifier: BSD-3-Clause"; retain that notice
+  when regenerating from the op tables.
+* sepia font artefacts (sepia/tools/fontbake/) — generated atlas/metrics/subset
+  output is governed by the licence of the input font face, recorded in each
+  bake manifest and attribution notice; no font face is redistributed here
+  unless its own licence permits it.
+* Generated blue-noise data (gyrfalcon/tools/blue_noise/out/) was produced by
+  the included pure-Python generator; its provenance and hashes are recorded in
+  the generated header.
+
+Where a file carries its own licence or provenance header, that header governs
+that file. No third-party warranty or attribution is removed by the split.

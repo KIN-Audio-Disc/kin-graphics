@@ -1,0 +1,50 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "host-base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}",
+            "cacheVariables": {
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                "MORPHO_BUILD_TESTS": "ON"
+            }
+        },
+        {
+            "name": "host-debug",
+            "displayName": "Host Debug (ASan + UBSan)",
+            "description": "The allocation gate still measures under the sanitizer: its counting malloc/free forward to the platform allocator (malloc_zone_* on Apple, __libc_* on glibc), so ASan instrumentation and the hook coexist. Verified on macOS; a platform where they cannot would make test_cd_no_alloc exit 77 (SKIP) rather than pass vacuously.",
+            "inherits": "host-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "MORPHO_SANITIZE": "ON"
+            }
+        },
+        {
+            "name": "host-release",
+            "displayName": "Host Release",
+            "inherits": "host-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Release"
+            }
+        }
+    ],
+    "buildPresets": [
+        { "name": "host-debug", "configurePreset": "host-debug" },
+        { "name": "host-release", "configurePreset": "host-release" }
+    ],
+    "testPresets": [
+        {
+            "name": "host-debug",
+            "configurePreset": "host-debug",
+            "output": { "outputOnFailure": true }
+        },
+        {
+            "name": "host-release",
+            "configurePreset": "host-release",
+            "output": { "outputOnFailure": true }
+        }
+    ]
+}

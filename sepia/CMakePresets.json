@@ -1,0 +1,37 @@
+{
+    "version": 6,
+    "cmakeMinimumRequired": { "major": 3, "minor": 24, "patch": 0 },
+    "configurePresets": [
+        {
+            "name": "host-base",
+            "hidden": true,
+            "generator": "Ninja",
+            "binaryDir": "${sourceDir}/build/${presetName}"
+        },
+        {
+            "name": "host-debug",
+            "displayName": "Host Debug (ASan + UBSan)",
+            "inherits": "host-base",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "SEPIA_SANITIZE": "ON",
+                "SEPIA_BUILD_TESTS": "ON"
+            }
+        }
+    ],
+    "buildPresets": [
+        { "name": "host-debug", "configurePreset": "host-debug" }
+    ],
+    "testPresets": [
+        {
+            "name": "host-debug",
+            "configurePreset": "host-debug",
+            "output": { "outputOnFailure": true }
+        },
+        {
+            "name": "host-tests",
+            "inherits": "host-debug",
+            "displayName": "Sepia host tests (host-tests alias)"
+        }
+    ]
+}

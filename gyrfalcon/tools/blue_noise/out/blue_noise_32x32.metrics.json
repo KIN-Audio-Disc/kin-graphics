@@ -1,0 +1,21 @@
+{
+  "algorithm": "prototype: void-and-cluster + bounded direct-DFT/sort refinement; not full JAX SOTA",
+  "generator_sha256": "9a6df2a7033654796fa2302c9d2b43cb6c55309a21173d94ae9461a7e84a56ee",
+  "header_sha256": "13d034683fd9fbeea1491ccb79c6ef14bb11197019d378cd8a521bd8c8d8fb4a",
+  "histogram_cdf_error": 0.0,
+  "iterations": 24,
+  "low_frequency_energy": 0.01014800287,
+  "low_frequency_energy_max": 0.05,
+  "parameter_sha256": "6e3d9f414404ef927d53fe0f38e093c1e721b3b3d52571b09d305a98922f5de5",
+  "pattern_sha256": "50a69449378efa9e76d74e72b97b3acb872c2d22817d7b510493b4b52b69c618",
+  "seed": 20260426,
+  "seed_low_frequency_energy": 0.051089547412,
+  "seed_spectrum_flatness": 0.398928508319,
+  "spectrum_flatness": 0.515030874819,
+  "spectrum_flatness_min": 0.35,
+  "tile_size": [
+    32,
+    32
+  ],
+  "unique_ranks": 1024
+}

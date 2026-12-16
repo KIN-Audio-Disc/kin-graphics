@@ -1,0 +1,22 @@
+name: kin-graphics gates
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  root-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Toolchain
+        run: |
+          cmake --version
+          ninja --version
+          python3 --version
+      - name: Configure (root preset)
+        run: cmake --preset host-debug
+      - name: Build (root preset)
+        run: cmake --build --preset host-debug
+      - name: Test (engine suites)
+        run: ctest --preset host-tests --output-on-failure --no-tests=error

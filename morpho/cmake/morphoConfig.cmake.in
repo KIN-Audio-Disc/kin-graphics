@@ -1,0 +1,16 @@
+@PACKAGE_INIT@
+
+# morphoConfig.cmake — find_package(morpho) => morpho::morpho.
+#
+# morpho is a driver over gyrfalcon primitives and its public header includes
+# gyrfalcon_color.h, so the dependency is resolved first (and loudly: a missing
+# gyrfalcon is a configure error, not a silently empty include path).
+include(CMakeFindDependencyMacro)
+
+if(NOT TARGET gyrfalcon::gyrfalcon)
+  find_dependency(gyrfalcon)
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/morphoTargets.cmake")
+
+check_required_components(morpho)
