@@ -1,0 +1,3 @@
+# Atomic KDP proof: local, disposable, keyed by the bytes it proved.
+# A committed proof would be stale on arrival and would read as authority.
+kdp/.proof/

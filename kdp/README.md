@@ -63,6 +63,13 @@ trees; it contains no table of its own. Both `--check` paths print
 trees in the same change; a mirror left at the old version makes
 `genops-authority` and `cross-engine-byte-identity` fail.
 
+## Atomic proof
+
+`python3 kdp/tools/proof/proof.py` proves the whole surface as ONE
+content-addressed claim, so an unchanged tree is `PROVEN` instead of re-running
+the three checks. It wraps the existing guards; it does not replace them or
+change a gate. See [docs/PROOF.md](docs/PROOF.md).
+
 ## Framing
 
 The six-byte header is version **8** (from `ops/ops.json`; header byte 8).
