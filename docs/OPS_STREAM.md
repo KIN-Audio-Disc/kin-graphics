@@ -373,5 +373,8 @@ before emitting, rather than discovering it as a counted skip.
 * **Op vocabulary growth is not always a wire version question.** A core
   payload or meaning change needs a header bump (§3), but additive extension
   rows and unknown extensions are carried by the flagged walk (§3.1):
-  `motion_state` (0xCF) landed without a bump. See `docs/OPCODE_SWEEP.md`.
+  `motion_state` (0xCF) landed without a bump, and `state_host` (0xCB) grew
+  additive transport/queue fields ids 70..84 the same way: no new opcode, no
+  wire version bump, and an old reader skips the new ids by their declared
+  widths. See `docs/OPCODE_SWEEP.md`.
 

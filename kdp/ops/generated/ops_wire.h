@@ -569,14 +569,29 @@
 #define GFX_OP_STATE_CORE_ID_NAV_HIT_ACTION      23U
 #define GFX_OP_STATE_CORE_FIELD_COUNT            23U
 
-/* state_host (0xCB) - 6 fields, ids 64..69 */
+/* state_host (0xCB) - 21 fields, ids 64..84 */
 #define GFX_OP_STATE_HOST_ID_FG                  64U
 #define GFX_OP_STATE_HOST_ID_BG                  65U
 #define GFX_OP_STATE_HOST_ID_ACCENT              66U
 #define GFX_OP_STATE_HOST_ID_LAYERS              67U
 #define GFX_OP_STATE_HOST_ID_LABEL               68U
 #define GFX_OP_STATE_HOST_ID_COVER               69U
-#define GFX_OP_STATE_HOST_FIELD_COUNT            6U
+#define GFX_OP_STATE_HOST_ID_MEDIA_STATUS        70U
+#define GFX_OP_STATE_HOST_ID_MEDIA_RELEASE_ID    71U
+#define GFX_OP_STATE_HOST_ID_MEDIA_TRACK_NO      72U
+#define GFX_OP_STATE_HOST_ID_MEDIA_POS_MS        73U
+#define GFX_OP_STATE_HOST_ID_MEDIA_DUR_MS        74U
+#define GFX_OP_STATE_HOST_ID_QUEUE_INDEX         75U
+#define GFX_OP_STATE_HOST_ID_QUEUE_COUNT         76U
+#define GFX_OP_STATE_HOST_ID_QUEUE_REPEAT        77U
+#define GFX_OP_STATE_HOST_ID_QUEUE_CONTEXT       78U
+#define GFX_OP_STATE_HOST_ID_MEDIA_REFUSAL       79U
+#define GFX_OP_STATE_HOST_ID_MEDIA_AUDIO_ASSET   80U
+#define GFX_OP_STATE_HOST_ID_MEDIA_CODEC         81U
+#define GFX_OP_STATE_HOST_ID_MEDIA_BITS          82U
+#define GFX_OP_STATE_HOST_ID_MEDIA_CHANNELS      83U
+#define GFX_OP_STATE_HOST_ID_MEDIA_RATE          84U
+#define GFX_OP_STATE_HOST_FIELD_COUNT            21U
 
 /* motion_state (0xCF) - 18 fields, ids 32..49 */
 #define GFX_OP_MOTION_STATE_ID_MOTION_SLOT       32U
@@ -1019,6 +1034,21 @@ static const gfx_record_field gfx_record_state_host_fields[] = {
   {67U, 4U, "layers"},
   {68U, 0U, "label"},
   {69U, 4U, "cover"},
+  {70U, 1U, "media_status"},
+  {71U, 4U, "media_release_id"},
+  {72U, 2U, "media_track_no"},
+  {73U, 4U, "media_pos_ms"},
+  {74U, 4U, "media_dur_ms"},
+  {75U, 2U, "queue_index"},
+  {76U, 2U, "queue_count"},
+  {77U, 1U, "queue_repeat"},
+  {78U, 1U, "queue_context"},
+  {79U, 1U, "media_refusal"},
+  {80U, 4U, "media_audio_asset"},
+  {81U, 1U, "media_codec"},
+  {82U, 1U, "media_bits"},
+  {83U, 1U, "media_channels"},
+  {84U, 4U, "media_rate"},
 };
 
 #define GFX_RECORD_STATE_HOST_COUNT \

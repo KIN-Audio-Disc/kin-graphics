@@ -562,6 +562,7 @@ static size_t build_record_frame(uint8_t *frame, const uint8_t *record,
 static void test_state_records(void) {
   static uint8_t record[256];
   static uint8_t wide[256];
+  static uint8_t media[256];
   lk_ccanvas via_ops;
   lk_ccanvas direct;
   gfx_record_writer rw;
@@ -574,6 +575,7 @@ static void test_state_records(void) {
   uint8_t width;
   size_t len;
   size_t wide_len;
+  size_t media_len;
   size_t end = 0U;
   size_t plain_len;
   size_t i;
@@ -711,6 +713,157 @@ static void test_state_records(void) {
         "field added later does not break a consumer built before it");
   CHECK(got_fg == 0x11223344U,
         "and the fields around the unknown id still read back correctly");
+
+  /* ---- 3b. the additive transport/queue extension (ids 70..84) -----------
+   * state_host grew from 6 to 21 fields at 0xCB with no new opcode and no
+   * wire version bump. The generated table owns the new ids and widths; a
+   * reader built before the extension (the first six rows) skips every new id
+   * by its declared width and still reads ids 64..69. */
+  {
+    static const struct {
+      uint8_t id;
+      uint8_t width;
+      const char *name;
+    } pins[] = {
+      {GFX_OP_STATE_HOST_ID_MEDIA_STATUS, 1U, "media_status"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_RELEASE_ID, 4U, "media_release_id"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_TRACK_NO, 2U, "media_track_no"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_POS_MS, 4U, "media_pos_ms"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_DUR_MS, 4U, "media_dur_ms"},
+      {GFX_OP_STATE_HOST_ID_QUEUE_INDEX, 2U, "queue_index"},
+      {GFX_OP_STATE_HOST_ID_QUEUE_COUNT, 2U, "queue_count"},
+      {GFX_OP_STATE_HOST_ID_QUEUE_REPEAT, 1U, "queue_repeat"},
+      {GFX_OP_STATE_HOST_ID_QUEUE_CONTEXT, 1U, "queue_context"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_REFUSAL, 1U, "media_refusal"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_AUDIO_ASSET, 4U, "media_audio_asset"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_CODEC, 1U, "media_codec"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_BITS, 1U, "media_bits"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_CHANNELS, 1U, "media_channels"},
+      {GFX_OP_STATE_HOST_ID_MEDIA_RATE, 4U, "media_rate"},
+    };
+    size_t p;
+
+    CHECK(GFX_OP_STATE_HOST_FIELD_COUNT == 21U &&
+              GFX_RECORD_STATE_HOST_COUNT == 21U,
+          "state_host declares 21 fields, ids 64..84, at the same 0xCB opcode");
+    CHECK((uint8_t)GFX_OP_STATE_HOST == 0xCBU &&
+              (uint8_t)GFX_WIRE_VERSION == 8U,
+          "the extension adds no opcode and bumps no wire version");
+    for (p = 0U; p < sizeof(pins) / sizeof(pins[0]); ++p) {
+      field = gfx_record_state_host(pins[p].id);
+      CHECK(field != NULL && field->width == pins[p].width &&
+                strcmp(field->name, pins[p].name) == 0,
+            "each new id/width/name matches the table contract");
+    }
+  }
+
+  CHECK(gfx_record_begin_state_host(&rw, media, sizeof(media)) == GFX_RECORD_OK,
+        "a full extended state_host record opens on the generated table");
+  CHECK(gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_FG, 0x11223344U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_BG, 0x55667788U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_ACCENT, 0x99AABBCCU) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_LAYERS, 7U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_str8(&rw, GFX_OP_STATE_HOST_ID_LABEL, "kdp", 3U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_COVER, 0x42U) ==
+            GFX_RECORD_OK,
+        "ids 64..69 encode unchanged");
+  CHECK(gfx_record_put_u8(&rw, GFX_OP_STATE_HOST_ID_MEDIA_STATUS, 2U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_MEDIA_RELEASE_ID,
+                           0x01020304U) == GFX_RECORD_OK &&
+        gfx_record_put_u16(&rw, GFX_OP_STATE_HOST_ID_MEDIA_TRACK_NO, 5U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_MEDIA_POS_MS, 123456U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_i32(&rw, GFX_OP_STATE_HOST_ID_MEDIA_DUR_MS, -1) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u16(&rw, GFX_OP_STATE_HOST_ID_QUEUE_INDEX, 0xFFFFU) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u16(&rw, GFX_OP_STATE_HOST_ID_QUEUE_COUNT, 12U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u8(&rw, GFX_OP_STATE_HOST_ID_QUEUE_REPEAT, 1U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u8(&rw, GFX_OP_STATE_HOST_ID_QUEUE_CONTEXT, 2U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u8(&rw, GFX_OP_STATE_HOST_ID_MEDIA_REFUSAL, 8U) ==
+            GFX_RECORD_OK,
+        "ids 70..79 encode through the generated put helpers");
+  CHECK(gfx_record_put_i32(&rw, GFX_OP_STATE_HOST_ID_MEDIA_AUDIO_ASSET, -1) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u8(&rw, GFX_OP_STATE_HOST_ID_MEDIA_CODEC, 1U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u8(&rw, GFX_OP_STATE_HOST_ID_MEDIA_BITS, 16U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u8(&rw, GFX_OP_STATE_HOST_ID_MEDIA_CHANNELS, 2U) ==
+            GFX_RECORD_OK &&
+        gfx_record_put_u32(&rw, GFX_OP_STATE_HOST_ID_MEDIA_RATE, 44100U) ==
+            GFX_RECORD_OK,
+        "ids 80..84 encode through the generated put helpers");
+  media_len = gfx_record_len(&rw);
+  CHECK(media_len == 98U,
+        "six shell fields plus fifteen media/queue fields are 98 record bytes");
+  CHECK(gfx_record_span(media, media_len, &end) == GFX_RECORD_OK &&
+            end == media_len,
+        "the extended record spans as one whole (id, width, value[width]) walk");
+
+  {
+    gfx_record_reader old;
+    const gfx_record_field *old_field;
+    const uint8_t *old_value;
+    uint8_t old_width;
+    int old_known = 0;
+    int old_skipped = 0;
+    size_t skipped_bytes = 0U;
+    uint32_t old_fg = 0U;
+    int saw_status = 0;
+
+    CHECK(gfx_record_open(&old, media, media_len) == GFX_RECORD_OK,
+          "the extended record opens for the old reader");
+    do {
+      rc = gfx_record_next(&old, gfx_record_state_host_fields, 6U,
+                           &old_field, &old_value, &old_width);
+      CHECK(rc >= 0,
+            "old state_host reader: every id/width pair is well formed");
+      if (rc != 1) {
+        break;
+      }
+      if (old_field != NULL) {
+        old_known++;
+        CHECK(old_field->id >= 64U && old_field->id <= 69U,
+              "the old reader recognises only ids 64..69");
+        if (old_field->id == (uint8_t)GFX_OP_STATE_HOST_ID_FG) {
+          old_fg = gfx_record_get_u(old_value, old_width);
+        }
+      } else {
+        uint8_t id = old.buf[old.at - 2U - (size_t)old_width];
+        old_skipped++;
+        skipped_bytes += 2U + (size_t)old_width;
+        CHECK(id >= 70U && id <= 84U,
+              "the old reader sees only the appended ids 70..84 as unknown");
+        if (id == (uint8_t)GFX_OP_STATE_HOST_ID_MEDIA_STATUS) {
+          saw_status = 1;
+          CHECK(old_width == 1U && old_value[0] == 2U,
+                "media_status is skipped by its declared u8 width");
+        }
+        if (id == (uint8_t)GFX_OP_STATE_HOST_ID_MEDIA_DUR_MS) {
+          CHECK(old_width == 4U &&
+                    gfx_record_get_i(old_value, old_width) == -1,
+                "media_dur_ms -1 survives the skipped i32 width");
+        }
+      }
+    } while (rc == 1);
+    CHECK(rc == 0 && old.at == media_len,
+          "the old reader ends exactly at the extended record boundary");
+    CHECK(old_known == 6 && old_skipped == 15 && skipped_bytes == 63U,
+          "the old reader reads six known fields and skips fifteen by width");
+    CHECK(old_fg == 0x11223344U && saw_status == 1,
+          "the known fields still read and the new status was skipped intact");
+  }
 
   /* A truncated record is MALFORMED, never a shorter one. */
   CHECK(gfx_record_span(wide, 1U, &end) == GFX_RECORD_MALFORMED,
