@@ -163,6 +163,9 @@ else()
     # DISPLAY.md §8.1 radius/coverage numbers, ring/disc relation, rim clipping,
     # gap-freeness, arc sweep geometry, and the work-buffer aperture invariant.
     gyrfalcon_gate(gyrfalcon-geometry-tests test_geometry.c geometry-conventions)
+    # The one per-op seam between the decoder and a pixel backend: an explicit
+    # backend is called and can delegate; the default entries stay reference.
+    gyrfalcon_gate(gyrfalcon-backend-tests test_backend.c backend-seam)
     # Composite-then-quantise (DISPLAY.md §1/§8.1, GYRFALCON_MERGE.md §3), the
     # single-writer rule, source-over arithmetic, c_clear, the paint vocabulary
     # and the gradient/pattern formulas.
@@ -436,6 +439,7 @@ else()
   # includes them; an installed package that shipped the umbrella without them
   # would not compile.
   install(FILES
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/gfx_backend.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/gyrfalcon.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/gyrfalcon_color.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/gyrfalcon_ops.h"

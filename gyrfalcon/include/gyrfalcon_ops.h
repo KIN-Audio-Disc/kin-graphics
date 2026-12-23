@@ -92,6 +92,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "gfx_backend.h"
 #include "gyrfalcon_color.h"
 #include "gyrfalcon_res.h"
 #include "ops_wire.h"
@@ -253,7 +254,8 @@ typedef enum {
   GFX_EXEC_BAD_CRC,     /* END_FRAME's CRC does not cover the payload */
   GFX_EXEC_BAD_FLAGS,   /* flag bits outside bit 0, or reserved byte not zero */
   GFX_EXEC_CHUNKED_UNSUPPORTED, /* the frame declares a split nothing reassembles */
-  GFX_EXEC_RETIRED_OPCODE /* a reserved v3/v4 id, refused in both walks */
+  GFX_EXEC_RETIRED_OPCODE, /* a reserved v3/v4 id, refused in both walks */
+  GFX_EXEC_BAD_BACKEND /* no backend, or a backend with no draw_op: refused */
 } gfx_exec_status;
 
 /* The whole-frame refusal reason KDP uses for every retired id. Exposed so a
@@ -380,6 +382,16 @@ gfx_exec_result gfx_exec_frame(lk_ccanvas *canvas, const uint8_t *frame,
  * before falling back to the built-in 6x8 face (docs/KDP.md §5). */
 gfx_exec_result gfx_exec_frame_res(lk_ccanvas *canvas, gfx_res_store *res,
                                    const uint8_t *frame, size_t len);
+
+/* The same execution with an EXPLICIT backend (include/gfx_backend.h).
+ * Validation, decoding and frame bookkeeping are unchanged; only the per-op
+ * pixel call goes through `backend->draw_op`. A NULL backend, or one without
+ * a draw_op, is refused by name — never silently defaulted. A GPU backend
+ * must delegate every non-admitted op to gfx_backend_reference_draw_op.
+ * gfx_exec_frame and gfx_exec_frame_res are the software-reference entries. */
+gfx_exec_result gfx_exec_frame_backend(lk_ccanvas *canvas, gfx_res_store *res,
+                                       const uint8_t *frame, size_t len,
+                                       const gfx_backend_t *backend);
 
 #endif /* GYRFALCON_OPS_H */
 

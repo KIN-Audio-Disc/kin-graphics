@@ -189,6 +189,7 @@
  */
 #include "gyrfalcon_ops.h"
 
+#include "gfx_backend.h"
 #include "gyrfalcon_res.h"
 #include "gyrfalcon_internal.h" /* font_6x8, for the v6 glyph stroke band */
 
@@ -351,7 +352,10 @@ uint8_t gfx_op_class_opcode(size_t index) {
  * would eat a clip the HOST had installed before the frame, so the frame
  * records the depth it started at and never pops past it. The same applies to
  * the state stack (`state_depth`), for the same reason. */
-typedef struct {
+/* The public opaque type from gfx_backend.h. Making the executor state the
+ * same struct means a backend receives it by pointer and cannot reach its
+ * fields: the seam is one function call, not a second renderer. */
+struct gfx_backend_exec {
   lk_ccanvas *canvas;
   /* The caller's resource store, or NULL when the caller used gfx_exec_frame
    * rather than gfx_exec_frame_res. NULL is not a degraded mode: it is a host
@@ -373,7 +377,8 @@ typedef struct {
    * instead of silent. */
   int state_refused;
   int state_underflow;
-} exec_state;
+};
+typedef struct gfx_backend_exec exec_state;
 
 /* ---- The transform stage: refusals, and the one place vertices are mapped
  *
@@ -1348,8 +1353,32 @@ static int draw_op(exec_state *state, uint8_t opcode, const uint8_t *p,
 #undef OPS_PREFIX_PAYLOAD_FN
 #undef OPS_PREFIX_LAYOUT_T
 
-gfx_exec_result gfx_exec_frame_res(lk_ccanvas *canvas, gfx_res_store *res,
-                                  const uint8_t *frame, size_t len) {
+/* ── The backend seam ──────────────────────────────────────────────────────
+ * One wrapper makes the existing software executor a gfx_backend_t. Nothing
+ * above this line changes: every pixel rule still lives in draw_op and the
+ * c_* verbs. A GPU backend supplies its own draw_op and delegates every op
+ * it has not been admitted to through gfx_backend_reference_draw_op. */
+static int software_draw_op(gfx_backend_exec_t *state, uint8_t opcode,
+                            const uint8_t *payload, size_t payload_size,
+                            const char **why) {
+  return draw_op((exec_state *)state, opcode, payload, payload_size, why);
+}
+
+static const gfx_backend_t g_backend_sw = {
+  "software-c", GFX_BACKEND_REFERENCE, software_draw_op
+};
+
+const gfx_backend_t *gfx_backend_software(void) { return &g_backend_sw; }
+
+int gfx_backend_reference_draw_op(gfx_backend_exec_t *state, uint8_t opcode,
+                                  const uint8_t *payload, size_t payload_size,
+                                  const char **why) {
+  return software_draw_op(state, opcode, payload, payload_size, why);
+}
+
+gfx_exec_result gfx_exec_frame_backend(lk_ccanvas *canvas, gfx_res_store *res,
+                                       const uint8_t *frame, size_t len,
+                                       const gfx_backend_t *backend) {
   gfx_exec_result result;
   exec_state state;
   size_t offset;
@@ -1379,6 +1408,15 @@ gfx_exec_result gfx_exec_frame_res(lk_ccanvas *canvas, gfx_res_store *res,
   result.stats.panel_bytes = 0;
   result.stats.gfx_ops = 0;
   result.stats.touched_pixels = 0;
+
+  /* No backend is not a degraded mode with an implied fallback: it is a
+   * caller error and must be named, or a GPU caller could ship a frame that
+   * silently drew with a different implementation. */
+  if (backend == NULL || backend->draw_op == NULL) {
+    result.status = GFX_EXEC_BAD_BACKEND;
+    result.offset = 0U;
+    return result;
+  }
 
   if (frame == NULL || len < (size_t)GFX_WIRE_HEADER_BYTES + 3U) {
     result.status = GFX_EXEC_TOO_SHORT;
@@ -1514,7 +1552,7 @@ gfx_exec_result gfx_exec_frame_res(lk_ccanvas *canvas, gfx_res_store *res,
       drawn = 0;
       why = "GFX_UNKNOWN_EXTENSION_SKIPPED";
     } else if (gfx_op_supported(opcode)) {
-      drawn = draw_op(&state, opcode, payload, payload_size, &why);
+      drawn = backend->draw_op(&state, opcode, payload, payload_size, &why);
     } else {
       why = gfx_op_unsupported_reason(opcode);
     }
@@ -1564,6 +1602,11 @@ gfx_exec_result gfx_exec_frame_res(lk_ccanvas *canvas, gfx_res_store *res,
   result.state_refused = state.state_refused;
   result.state_underflow = state.state_underflow;
   return result;
+}
+
+gfx_exec_result gfx_exec_frame_res(lk_ccanvas *canvas, gfx_res_store *res,
+                                  const uint8_t *frame, size_t len) {
+  return gfx_exec_frame_backend(canvas, res, frame, len, gfx_backend_software());
 }
 
 gfx_exec_result gfx_exec_frame(lk_ccanvas *canvas, const uint8_t *frame,
